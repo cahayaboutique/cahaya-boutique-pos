@@ -1,0 +1,2 @@
+# Inventory dropdown 0.8.6
+Requires 0.8.5. No schema change. Add Variant and Edit Variant now offer dropdowns for color and size, including Random (literal mixed/unspecified value, not automatic randomization). Lainnya opens a required custom input. Existing non-standard color and size are preserved when editing. Regular variant uniqueness and barcode/SKU rules unchanged. Reset clears new variant choices. No bulk variant generator or custom master list management. Development only.

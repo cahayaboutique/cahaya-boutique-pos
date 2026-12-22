@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {openDb,migrate} from '../src/database.mjs';
+import {createBootstrap} from '../src/auth.mjs';
+import {createStaff} from '../src/staff.mjs';
+import {createProduct,createVariant,receiveStock} from '../src/inventory.mjs';
+import {openShift,checkout,closeShift} from '../src/pos.mjs';
+import {createReturn,inspectReturn,decideReturn} from '../src/returns.mjs';
+import {searchOpname,submitOpname,decideOpname} from '../src/opname.mjs';
+import {notificationList,markNotifications} from '../src/notifications.mjs';
+import {createApi} from '../src/api.mjs';
+const migrations=fileURLToPath(new URL('../../database/migrations/',import.meta.url));
+test('Notification visibility, persistent per-user reads, renewed stock alert, actionable transitions, real failures and pagination',()=>{
+ const db=openDb(':memory:');try{migrate(db,migrations);const password='test-only-password';
+ const actor=(u,role_id)=>({id:u.id,role_id,permissions:db.prepare('SELECT permission_code FROM role_permissions WHERE role_id=?').all(role_id).map(x=>x.permission_code)});
+ const dev=actor(createBootstrap(db,{username:'dev',fullName:'Dev',password,role:'SUPERADMIN'}),'SUPERADMIN');
+ const owner=actor(createBootstrap(db,{username:'owner',fullName:'Owner',password,role:'ADMIN'}),'ADMIN');
+ const make=(username,role)=>actor(createStaff(db,dev,{username,fullName:username,password,role}),role);
+ const c=make('cash1','KASIR'),other=make('cash2','KASIR'),st=make('stock1','STOKER');
+ const p=createProduct(db,dev,{name:'Gamis',category:'Fashion'}),v=createVariant(db,dev,{productId:p.id,color:'Hitam',size:'M',cost:10000,price:20000});
+ const list=(a,category='all')=>notificationList(db,a,{category}).rows;
+ const stock=list(dev,'stock')[0];assert.equal(stock.severity,'critical');assert.equal(stock.is_read,0);
+ assert.equal(list(c,'stock').length,0);assert.equal(list(st,'stock').length,1);assert.equal(list(owner,'stock').length,1);
+ assert.equal(markNotifications(db,c,{items:[stock]}).marked,0);assert.equal(markNotifications(db,dev,{items:[stock]}).marked,1);assert.equal(list(dev,'stock')[0].is_read,1);assert.equal(list(owner,'stock')[0].is_read,0);
+ receiveStock(db,dev,{variantId:v.id,quantity:3,reference:'test',requestId:'stock1'});assert.equal(list(dev,'stock')[0].severity,'warning');assert.equal(list(dev,'stock')[0].is_read,0);assert.equal(markNotifications(db,dev,{items:[stock]}).marked,0);
+ receiveStock(db,dev,{variantId:v.id,quantity:8,reference:'test',requestId:'stock2'});assert.equal(list(dev,'stock').length,0);
+ const sh=openShift(db,c,{openingCash:50000});const sale=checkout(db,c,{shiftId:sh.id,requestId:'sale',paid:20000,items:[{variantId:v.id,quantity:1,price:20000}]});
+ const ret=createReturn(db,c,{saleId:sale.id,variantId:v.id,quantity:1,reason:'test',requestId:'return1'});
+ assert.equal(list(st,'return')[0].revision,'PENDING');assert.equal(list(other,'return').length,0);
+ inspectReturn(db,st,{id:ret.id,condition:'SELLABLE'});assert.equal(list(st,'return').length,0);assert.equal(list(owner,'return')[0].revision,'INSPECTED');
+ decideReturn(db,owner,{id:ret.id,decision:'APPROVE',note:'test'});assert.equal(list(other,'return')[0].revision,'APPROVED');
+ const snap=searchOpname(db,st,v.sku)[0];submitOpname(db,st,{id:'op1',note:'test',items:[{variantId:v.id,counted:snap.expected,snapshot:snap.snapshot}]});
+ assert.equal(list(owner,'opname').length,1);assert.equal(list(c,'opname').length,0);decideOpname(db,owner,{id:'op1',action:'APPROVED',note:'test'});assert.equal(list(owner,'opname').length,0);assert.equal(list(st,'opname')[0].revision,'APPROVED');
+ closeShift(db,c,{shiftId:sh.id,countedCash:69000});assert.equal(list(owner,'cash').length,1);assert.equal(list(c,'cash').length,1);assert.equal(list(other,'cash').length,0);
+ assert.equal(list(dev,'sync').length,0);assert.equal(list(dev,'backup').length,0);
+ db.exec("UPDATE sync_queue SET status='error',attempt_count=1,last_error='PRIVATE' WHERE event_id=(SELECT event_id FROM sync_queue LIMIT 1)");
+ assert.equal(list(dev,'sync').length,1);assert.equal(list(owner,'sync').length,0);assert.ok(!JSON.stringify(list(dev,'sync')).includes('PRIVATE'));
+ const at=new Date();db.prepare('INSERT INTO audit_logs(id,actor_user_id,actor_role,action,entity_type,created_at) VALUES(?,?,?,?,?,?)').run(randomUUID(),dev.id,'SUPERADMIN','system.backup.failed','backup',at.toISOString());assert.equal(list(dev,'backup').length,1);
+ db.prepare('INSERT INTO audit_logs(id,actor_user_id,actor_role,action,entity_type,created_at) VALUES(?,?,?,?,?,?)').run(randomUUID(),dev.id,'SUPERADMIN','system.backup.succeeded','backup',new Date(at.getTime()+1000).toISOString());assert.equal(list(dev,'backup').length,0);
+ for(let i=0;i<28;i++)createVariant(db,dev,{productId:p.id,color:'Warna '+i,size:'M',cost:10000,price:20000});
+ const first=notificationList(db,owner,{category:'stock'});assert.equal(first.filtered,28);assert.equal(first.rows.length,25);assert.equal(notificationList(db,owner,{category:'stock',page:2}).rows.length,3);
+ assert.equal(markNotifications(db,owner,{items:first.rows}).marked,25);assert.equal(notificationList(db,owner,{category:'stock',unread:true}).filtered,3);
+ assert.throws(()=>notificationList(db,{...st,permissions:[]}),{status:403});assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+ }finally{db.close();}
+});
+test('Notification HTTP endpoints require authentication and support mark read',async()=>{
+ const db=openDb(':memory:');migrate(db,migrations);const password='test-only-password';const u=createBootstrap(db,{username:'dev',fullName:'Dev',password,role:'SUPERADMIN'});const actor={id:u.id,role_id:'SUPERADMIN',permissions:db.prepare("SELECT permission_code FROM role_permissions WHERE role_id='SUPERADMIN'").all().map(x=>x.permission_code)};
+ const p=createProduct(db,actor,{name:'Sepatu',category:'Fashion'});createVariant(db,actor,{productId:p.id,color:'Hitam',size:'M',cost:100,price:200});
+ const server=createApi(db);try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ assert.equal((await fetch(base+'/api/notifications')).status,401);
+ const login=await fetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'dev',password})});assert.equal(login.status,200);const headers={Cookie:login.headers.get('set-cookie').split(';')[0]};
+ const initial=await fetch(base+'/api/notifications',{headers});assert.equal(initial.status,200);const d=await initial.json();assert.equal(d.unread,1);
+ const mark=await fetch(base+'/api/notifications/read',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({items:d.rows})});assert.equal(mark.status,200);assert.equal((await mark.json()).marked,1);
+ assert.equal((await (await fetch(base+'/api/notifications',{headers})).json()).unread,0);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));db.close();}
+});

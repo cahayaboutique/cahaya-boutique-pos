@@ -1,0 +1,2 @@
+# Automatic product code 0.8.3
+Blank product code becomes PRD + six-digit sequential number, selected from existing matching codes inside the same SQLite transaction. Existing codes and SKUs unchanged. Manual product code optional; unique constraints and product-name duplication check remain. Manual PRD codes advance sequence. SKU and barcode generation independent. No migration. Limit 999999 sequential PRD codes; manual other codes remain available.

@@ -1,0 +1,7 @@
+.device-panel{margin:16px 0;min-width:0;scroll-margin-top:110px}
+.device-panel .dev-table-wrap{overflow-x:auto}.device-panel .dev-table{min-width:720px}
+.device-panel .device-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.device-panel .dev-table td{overflow-wrap:anywhere;vertical-align:middle}
+.device-panel #device-detail{margin-top:14px;padding:12px;background:#faf8f3;border:1px solid #e4d6ba;border-radius:8px}
+.device-panel #device-policy-controls{padding:10px 0}
+.device-panel [hidden],.device-panel[hidden]{display:none!important}

@@ -1,0 +1,8 @@
+{
+  "name": "cahaya-pos-sync-dev",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "vars": {"CB_SOURCE": "cahaya-dev-01"},
+  "d1_databases": [{"binding":"DB","database_name":"cahaya-pos-sync-dev","database_id":"REPLACE_WITH_NEW_DEV_D1_ID"}]
+}
+// CB_SYNC_TOKEN must be set as a Worker secret, never here.

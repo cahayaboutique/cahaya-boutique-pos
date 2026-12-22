@@ -1,0 +1,24 @@
+.pos-workspace{margin:0 0 18px;min-width:0}.pos-workspace[hidden],.pos-workspace [hidden]{display:none!important}.pos-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px}.pos-panel{background:white;border:1px solid #e0d5bd;border-radius:12px;padding:16px;min-width:0;margin-bottom:12px}.pos-panel h2{font-size:17px;margin:0 0 14px;color:#2d261c}.pos-inline{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.pos-inline label{flex:1;min-width:160px}.pos-panel label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}.pos-panel input{font:inherit;min-height:44px;padding:10px;border:1px solid #d0c09e;border-radius:7px;width:100%;background:#fff;color:#211b12}.pos-panel button{width:auto;min-height:42px;cursor:pointer}.pos-panel button:disabled{opacity:.5;cursor:not-allowed}.pos-total{display:grid;gap:4px;background:#faf5e6;padding:14px;border-radius:9px;margin:8px 0}.pos-total strong{color:#70501b;font-size:clamp(22px,3vw,34px);overflow-wrap:anywhere}.pos-pay{display:grid;gap:10px}.pos-cart-table{min-width:520px}.pos-cart-table td{vertical-align:middle;overflow-wrap:anywhere}.pos-cart-table button{padding:5px 10px;margin:2px;border:1px solid #cbb481;background:#fff;border-radius:6px;color:#70501b;min-height:36px}.pos-cart-table small{display:block;color:#685e51}.pos-panel .error{color:#ad2626}#pos-print-area{display:none}@media(max-width:850px){.pos-layout{grid-template-columns:1fr}.pos-panel{padding:12px}.pos-inline label{min-width:100%}.pos-inline button{flex:1}}
+
+.pos-shift-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}.pos-shift-meta>div{background:#faf5e6;border:1px solid #e7d9b9;border-radius:8px;padding:10px;min-width:0}.pos-shift-meta small,.pos-shift-meta strong{display:block;overflow-wrap:anywhere}.pos-shift-meta small{font-size:12px;color:#65573c;margin-bottom:4px}.pos-shift-meta strong{font-size:14px;color:#352715;font-variant-numeric:tabular-nums}.pos-panel select{font:inherit;min-height:44px;padding:10px;border:1px solid #d0c09e;border-radius:7px;width:100%;background:#fff;color:#211b12}#pos-cash-fields,#pos-noncash-fields{display:grid;gap:10px}.pos-panel label.pos-confirm{flex-direction:row;align-items:flex-start;line-height:1.45}.pos-confirm input{flex:none;min-height:0;width:18px;height:18px}.pos-shift-meta[hidden]{display:none!important}
+
+/* Thermal receipt: measurement and print use identical dimensions and typography. */
+#pos-print-area{display:none;--receipt-width:72mm;box-sizing:border-box;color:#000;background:#fff;font:12px/1.15 Arial,sans-serif;letter-spacing:0;max-width:none;min-width:0;width:var(--receipt-width);padding:1mm 0 2mm;margin:0;text-align:left;overflow-wrap:anywhere}
+#pos-print-area.receipt-58{--receipt-width:48mm;font-size:11px}
+#pos-print-area .receipt-logo{display:block;width:44mm;max-width:90%;height:auto;margin:0 auto 1mm}#pos-print-area .receipt-barcode{display:block;width:100%;max-width:48mm;height:12mm;margin:1mm auto 0;image-rendering:pixelated}#pos-print-area h2{font:700 1.15em/1.2 Arial,sans-serif;margin:0 0 1mm;text-align:center;color:#000}
+#pos-print-area p{margin:0;padding:0;font:inherit;color:#000}
+#pos-print-area .receipt-centered{text-align:center}
+#pos-print-area .receipt-rule{border:0;border-top:1px dashed #000;margin:1mm 0}
+#pos-print-area .receipt-line{display:flex;justify-content:space-between;align-items:flex-start;gap:2mm;margin:0}
+#pos-print-area .receipt-line>*{min-width:0}
+#pos-print-area .receipt-line>:last-child{text-align:right;flex-shrink:0;max-width:55%}
+#pos-print-area .receipt-item{margin:0 0 .8mm;break-inside:avoid}
+#pos-print-area .receipt-meta{font-size:.9em}
+#pos-print-area .receipt-total{font-weight:bold}
+body.pos-measuring #pos-print-area{display:block!important;position:absolute!important;left:-20000px;top:0;visibility:hidden}
+@page cb-receipt{margin:0}
+@media print{
+ html.pos-printing,body.pos-printing{display:block!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;max-height:none!important;width:auto!important;min-width:0!important;max-width:none!important;background:white!important;overflow:visible!important}
+ body.pos-printing>*{display:none!important}
+ body.pos-printing #pos-print-area{display:block!important;page:cb-receipt;position:static!important;margin:0 auto!important;visibility:visible!important;break-before:auto;break-after:auto}
+}

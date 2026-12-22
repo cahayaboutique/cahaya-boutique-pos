@@ -1,0 +1,1 @@
+Responsive patch v0.4.1: full viewport width for authenticated Developer dashboard; tablet toggle rail and mobile closable drawer; updated inline functional icons; no database, API permissions or user account changes. Original files backed up to backups/responsive-0.4.0. Development-only. Visual verification on actual Windows browser still required.

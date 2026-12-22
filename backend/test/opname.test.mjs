@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {openDb,migrate} from '../src/database.mjs';
+import {createBootstrap} from '../src/auth.mjs';
+import {createStaff} from '../src/staff.mjs';
+import {createProduct,createVariant,receiveStock} from '../src/inventory.mjs';
+import {openShift,checkout} from '../src/pos.mjs';
+import {saveHold,cancelHold} from '../src/holds.mjs';
+import {searchOpname,submitOpname,decideOpname,listOpname,detailOpname} from '../src/opname.mjs';
+const migrations=fileURLToPath(new URL('../../database/migrations/',import.meta.url));
+test('Stock opname approval, ownership, atomic stale/reservation guards and append-only corrections',()=>{
+ const db=openDb(':memory:');try{
+ migrate(db,migrations);const password='test-only-password';
+ const actor=(u,role_id)=>({id:u.id,role_id,permissions:db.prepare('SELECT permission_code FROM role_permissions WHERE role_id=?').all(role_id).map(x=>x.permission_code)});
+ const dev=actor(createBootstrap(db,{username:'dev',fullName:'Developer',password,role:'SUPERADMIN'}),'SUPERADMIN');
+ const st=actor(createStaff(db,dev,{username:'stoker1',fullName:'Stoker',password,role:'STOKER'}),'STOKER');
+ const other=actor(createStaff(db,dev,{username:'stoker2',fullName:'Other',password,role:'STOKER'}),'STOKER');
+ const cash=actor(createStaff(db,dev,{username:'cash1',fullName:'Cash',password,role:'KASIR'}),'KASIR');
+ const p=createProduct(db,dev,{name:'Gamis',category:'Fashion'});
+ const v=createVariant(db,dev,{productId:p.id,color:'Hitam',size:'M',cost:10000,price:15000,barcode:'123456789'});
+ const w=createVariant(db,dev,{productId:p.id,color:'Putih',size:'M',cost:10000,price:15000});
+ const receive=(x,id)=>receiveStock(db,dev,{variantId:x.id,quantity:5,reference:'test',requestId:id});receive(v,'r1');receive(w,'r2');
+ const line=(x,counted)=>({variantId:x.id,counted,snapshot:searchOpname(db,st,x.sku)[0].snapshot});
+ const quantity=x=>db.prepare('SELECT quantity FROM inventory_stock WHERE variant_id=?').get(x.id).quantity;
+ const propose=(id,items)=>submitOpname(db,st,{id,note:'count',items});
+ const decision=(id,action='APPROVED')=>decideOpname(db,dev,{id,action,note:'review'});
+ assert.throws(()=>searchOpname(db,cash,'Gamis'),{status:403});
+ const data=[line(v,3),line(w,6)];assert.equal(propose('one',data).state,'PENDING');assert.equal(propose('one',data).state,'PENDING');
+ assert.equal(quantity(v),5);assert.equal(listOpname(db,other).length,0);assert.throws(()=>detailOpname(db,other,'one'),{status:404});
+ assert.throws(()=>decideOpname(db,st,{id:'one',action:'APPROVED',note:'no'}),{status:403});
+ const shift=openShift(db,cash,{openingCash:0});const h=saveHold(db,cash,{id:'hold',shiftId:shift.id,items:[{variantId:v.id,quantity:4,price:15000}]});
+ assert.throws(()=>decision('one'),{status:409});assert.equal(quantity(w),5);
+ cancelHold(db,cash,h.id);assert.equal(decision('one').state,'APPROVED');assert.equal(decision('one').state,'APPROVED');assert.equal(quantity(v),3);assert.equal(quantity(w),6);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM stock_corrections').get().n,2);
+ propose('stale',[line(v,2),line(w,7)]);checkout(db,cash,{shiftId:shift.id,requestId:'sale1',paid:15000,items:[{variantId:v.id,quantity:1,price:15000}]});
+ assert.throws(()=>decision('stale'),{status:409});assert.equal(quantity(w),6);assert.equal(decision('stale','REJECTED').state,'REJECTED');
+ const old=line(w,1);receive(w,'r3');assert.throws(()=>propose('old',[old]),{status:409});
+ assert.equal(propose('cancel',[line(w,11)]).state,'PENDING');assert.equal(decideOpname(db,st,{id:'cancel',action:'CANCELLED',note:'recount'}).state,'CANCELLED');
+ assert.throws(()=>db.exec("DELETE FROM stock_opname_items"));assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+ }finally{db.close();}
+});

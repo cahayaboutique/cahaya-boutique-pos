@@ -1,0 +1,10 @@
+#dev-printer{scroll-margin-top:110px}
+#printer-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+#printer-form label{display:grid;gap:6px;font-weight:600;color:#523e1c;font-size:13px;min-width:0}
+#printer-form input,#printer-form select{min-width:0;width:100%;padding:10px;border:1px solid #d6cbb2;border-radius:7px;background:#fff;color:#222;font:inherit}
+#printer-form .printer-wide{grid-column:1/-1}
+#printer-form .printer-actions{display:flex;flex-wrap:wrap;gap:8px}
+#printer-form button{min-height:40px}
+#printer-form .printer-save{background:#d7b55e;color:#222;font-weight:700}
+#dev-printer .printer-help{margin-top:12px;line-height:1.55;color:#665e51;font-size:13px}
+@media(max-width:650px){#printer-form{grid-template-columns:1fr}#dev-printer{scroll-margin-top:75px}}

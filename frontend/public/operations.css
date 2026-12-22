@@ -1,0 +1,12 @@
+#ops-stock,#ops-report{scroll-margin-top:105px}
+#ops-panel{min-width:0}
+#ops-panel .dev-box{margin-bottom:14px}
+#ops-panel .dev-table-wrap{overflow:auto}
+#ops-stock .dev-table{min-width:780px}
+#ops-report .ops-detail{min-width:690px}
+.ops-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}
+.ops-form label{display:grid;gap:5px;font-size:13px}
+.ops-form select,.ops-form input{min-height:40px;border:1px solid #ddcda9;border-radius:6px;padding:7px;background:white;color:#202020}
+.ops-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ops-stock-btn{border:1px solid #b89247;background:#fff9e9;color:#704d15;border-radius:7px;padding:11px;cursor:pointer;font-weight:700}
+@media(max-width:650px){#ops-stock,#ops-report{scroll-margin-top:90px}.ops-form label{width:100%}}

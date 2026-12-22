@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {openDb,migrate} from '../src/database.mjs';
+import {createBootstrap} from '../src/auth.mjs';
+import {createApi} from '../src/api.mjs';
+const migrations=fileURLToPath(new URL('../../database/migrations/',import.meta.url));
+test('Superadmin archive: revoke login, hide from normal lists, preserve inventory history, restore inactive',async()=>{
+ const db=openDb(':memory:');migrate(db,migrations);
+ const password='test-only-passphrase';
+ const root=createBootstrap(db,{username:'dev',fullName:'Dev',password,role:'SUPERADMIN'});
+ const admin=createBootstrap(db,{username:'owner',fullName:'Owner',password,role:'ADMIN'});
+ const server=createApi(db);
+ try{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+  const req=(route,headers={},data)=>fetch(base+route,{headers:{...headers,...(data!==undefined?{'Content-Type':'application/json'}:{})},...(data!==undefined?{method:'POST',body:JSON.stringify(data)}:{})});
+  const sign=async username=>{const r=await req('/api/auth/login',{}, {username,password});assert.equal(r.status,200);return {Cookie:r.headers.get('set-cookie').split(';')[0]};};
+  const dev=await sign('dev'),owner=await sign('owner'),route='/api/owner/staff';
+  const a=await req(route,dev,{username:'stoker',fullName:'Stoker',password,role:'STOKER'});assert.equal(a.status,201);const u=await a.json();
+  const stock=await sign('stoker');
+  assert.equal((await req('/api/inventory/products',stock,{code:'TEST01',name:'Test product',category:'Test'})).status,201);
+  const archive=(headers,id,archived)=>req(route+'/archive',headers,{id,archived});
+  assert.equal((await archive(owner,u.id,true)).status,403);
+  assert.equal((await archive(stock,u.id,true)).status,403);
+  assert.equal((await archive(dev,root.id,true)).status,404);
+  assert.equal((await archive(dev,u.id,true)).status,200);
+  assert.equal((await req('/api/auth/me',stock)).status,401);
+  assert.equal((await req('/api/auth/login',{}, {username:'stoker',password})).status,401);
+  assert.equal((await req(route+'/status',dev,{id:u.id,active:true})).status,404);
+  assert.equal((await req(route+'?archive=1',owner)).status,403);
+  assert.equal((await (await req(route,owner)).json()).staff.length,0);
+  assert.equal((await (await req(route,dev)).json()).staff.length,1);
+  assert.equal((await (await req(route+'?archive=1',dev)).json()).staff[0].id,u.id);
+  assert.equal((await (await req('/api/owner/status',dev)).json()).employees.STOKER.registered,0);
+  assert.equal(db.prepare('SELECT created_by FROM products').get().created_by,u.id);
+  assert.equal((await req(route,dev,{username:'stoker',fullName:'Other',password,role:'STOKER'})).status,409);
+  assert.equal((await archive(dev,admin.id,true)).status,200);
+  assert.equal((await req('/api/auth/me',owner)).status,401);
+  assert.equal((await archive(dev,admin.id,false)).status,200);
+  assert.equal((await archive(dev,u.id,false)).status,200);
+  assert.equal(db.prepare('SELECT active FROM users WHERE id=?').get(u.id).active,0);
+  assert.equal((await req('/api/auth/me',stock)).status,401);
+  assert.equal((await req(route+'/status',dev,{id:u.id,active:true})).status,200);
+  await sign('stoker');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action IN ('staff.archived','staff.restored')").get().n,4);
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+ }finally{if(server.listening){server.closeAllConnections();await new Promise(r=>server.close(r));}db.close();}
+});

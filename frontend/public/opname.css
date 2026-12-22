@@ -1,0 +1,7 @@
+.opname-panel{margin:18px 0;padding:16px;border:1px solid #dfd2ba;border-radius:12px;background:#fff;min-width:0;scroll-margin-top:112px}
+.opname-panel input[type=number]{width:100px;max-width:100%;padding:8px;border:1px solid #d8c8a8;border-radius:6px;font:inherit}
+.opname-panel #op-results,.opname-panel #op-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.opname-panel #op-results button{text-align:left;overflow-wrap:anywhere;white-space:normal}
+.opname-panel #op-submit{margin-top:12px}.opname-panel #op-detail{background:#faf8f3;border:1px solid #e4d6ba;border-radius:8px;padding:12px;margin-top:12px}
+.opname-panel #op-detail-note{overflow-wrap:anywhere}.opname-panel .dev-table-wrap{overflow-x:auto}.opname-panel [hidden]{display:none!important}
+@media(max-width:700px){.opname-panel{padding:10px}.opname-panel #op-results button{width:100%}}

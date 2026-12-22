@@ -1,0 +1,5 @@
+.backup-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.backup-table td:first-child{overflow-wrap:anywhere;min-width:180px}
+.backup-command{display:block;white-space:normal;overflow-wrap:anywhere;padding:10px;background:#f7f3e9;border-radius:6px}
+#backup-message{overflow-wrap:anywhere}
+@media(max-width:650px){.backup-toolbar button{flex:1 1 auto}.backup-table{min-width:700px}}

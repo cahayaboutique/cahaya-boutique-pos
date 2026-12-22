@@ -1,0 +1,9 @@
+{
+  "name": "cahaya-boutique-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development database core - Master Blueprint V2.0",
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": { "db:migrate": "node src/migrate.mjs", "test": "node --test" }
+}

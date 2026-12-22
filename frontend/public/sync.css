@@ -1,0 +1,6 @@
+.sync-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.sync-totals div{border:1px solid #e6ddbf;background:#faf6eb;border-radius:8px;padding:12px}
+.sync-totals small,.sync-totals strong{display:block}
+.sync-totals strong{font-size:1.45rem;color:#79591d;margin-top:4px}
+.sync-table{min-width:760px}
+@media(max-width:700px){.sync-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}

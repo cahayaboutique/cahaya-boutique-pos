@@ -1,0 +1,23 @@
+import {syncService} from './cloud-sync.mjs';
+import {backupService} from './backup.mjs';
+import {fileURLToPath} from 'node:url';
+import {resolve,dirname} from 'node:path';
+import {existsSync} from 'node:fs';
+import {openDb} from './database.mjs';
+import {createApi} from './api.mjs';
+import {makeUiHandler} from './ui-static.mjs';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+const target=resolve(root,'database/data/cahaya-dev.sqlite');
+if(process.env.NODE_ENV==='production'||!existsSync(target))throw Error('Development database required; run migration first');
+const staticHandler=makeUiHandler(resolve(root,'frontend/public'));
+const db=openDb(target);
+if(!db.prepare("SELECT 1 FROM schema_migrations WHERE name='023_inventory_sync.sql'").get()){db.close();throw Error('Apply migrations through 023 first');}
+const backups=backupService(db,{dir:resolve(root,'backups/database'),migrations:resolve(root,'database/migrations'),automatic:true});
+const sync=syncService(db);
+const server=createApi(db,{staticHandler,backups,sync});
+let backupTimer,initialBackup,syncTimer,initialSync;
+server.once('listening',()=>{initialBackup=setTimeout(()=>backups.tick(),1000);backupTimer=setInterval(()=>backups.tick(),600000);initialSync=setTimeout(()=>sync.tick(),1500);syncTimer=setInterval(()=>sync.tick(),15000);});
+server.once('close',()=>{clearTimeout(initialBackup);clearInterval(backupTimer);clearTimeout(initialSync);clearInterval(syncTimer);});
+server.on('error',e=>{console.error(e.message);db.close();process.exitCode=1;});
+server.listen(4310,'127.0.0.1',()=>console.log('CAHAYA BOUTIQUE LOGIN DEV: http://127.0.0.1:4310/'));
+for(const sig of ['SIGINT','SIGTERM'])process.once(sig,()=>server.close(async()=>{await sync.stop();db.close();}));

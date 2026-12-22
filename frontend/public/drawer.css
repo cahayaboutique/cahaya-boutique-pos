@@ -1,0 +1,11 @@
+.drawer-panel{margin:14px 0;min-width:0;scroll-margin-top:110px}
+#pos-drawer{padding:12px;border:1px solid #ddcfb3;border-radius:9px;background:#faf8f3}
+#pos-drawer summary{cursor:pointer;font-weight:650;color:#765219}
+#pos-drawer .pos-inline{flex-wrap:wrap}
+#pos-drawer select{font:inherit;padding:9px;border:1px solid #d8c8a8;border-radius:7px;max-width:100%;background:white}
+.drawer-panel .dev-table-wrap{overflow:auto}.drawer-panel .dev-table{min-width:880px}
+#drawer-detail .dev-table{min-width:480px}
+.drawer-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#drawer-detail{padding:12px;border:1px solid #e4d6ba;border-radius:8px;background:#faf8f3;margin:12px 0}
+.drawer-panel [hidden],#pos-drawer[hidden],#drawer-history[hidden]{display:none!important}
+@media(max-width:700px){#pos-drawer .pos-inline label{flex:1 1 100%;min-width:0}#pos-drawer input,#pos-drawer select{width:100%}}

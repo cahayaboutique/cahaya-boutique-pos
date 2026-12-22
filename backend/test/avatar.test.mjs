@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {openDb,migrate} from '../src/database.mjs';
+import {createBootstrap} from '../src/auth.mjs';
+import {createApi} from '../src/api.mjs';
+const migrations=fileURLToPath(new URL('../../database/migrations/',import.meta.url));
+test('staff personal avatar: private read, authorized replace/reset, fixed pixels, audit and fallback',async()=>{
+ const db=openDb(':memory:');migrate(db,migrations);
+ const password='test-only-long-passphrase';
+ const owner=createBootstrap(db,{username:'owner',fullName:'Owner',password,role:'ADMIN'});
+ createBootstrap(db,{username:'dev',fullName:'Dev',password,role:'SUPERADMIN'});
+ const server=createApi(db);
+ try{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+  const json=(route,headers={},data)=>fetch(base+route,{headers:{...headers,'Content-Type':'application/json'},method:'POST',body:JSON.stringify(data)});
+  const sign=async username=>{const r=await json('/api/auth/login',{}, {username,password});assert.equal(r.status,200);return {Cookie:r.headers.get('set-cookie').split(';')[0]};};
+  const admin=await sign('owner'),dev=await sign('dev');
+  const add=async (username,role)=>{const r=await json('/api/owner/staff',admin,{username,fullName:username,password,role,avatarStyle:'hijab'});assert.equal(r.status,201);return r.json();};
+  const u=await add('cashier','KASIR'),v=await add('stock','STOKER');
+  const cashier=await sign('cashier'),stoker=await sign('stock'),route='/api/profile/avatar?id='+u.id;
+  const pixels=Buffer.alloc(192*192*4,255);
+  const upload=(headers,data=pixels,path=route)=>fetch(base+path,{method:'POST',headers:{...headers,'Content-Type':'application/octet-stream'},body:data});
+  const get=(headers={},path=route)=>fetch(base+path,{headers});
+  assert.equal((await get()).status,401);assert.equal((await upload(cashier)).status,403);assert.equal((await upload(stoker)).status,403);assert.equal((await upload(dev,Buffer.alloc(3))).status,400);
+  assert.equal((await upload(admin,Buffer.alloc(3))).status,400);
+  assert.equal((await upload(admin,pixels,'/api/profile/avatar?id='+owner.id)).status,404);
+  assert.equal((await upload(admin)).status,200);
+  const image=await get(admin);assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/png');assert.equal(image.headers.get('cache-control'),'no-store');
+  const png=Buffer.from(await image.arrayBuffer());assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),192);
+  assert.equal((await get(cashier)).status,200);assert.equal((await get(stoker)).status,403);assert.equal((await get(dev)).status,200);
+  assert.equal((await get({},route)).status,401);assert.equal((await get(admin,'/api/profile/avatar?id='+v.id)).status,404);
+  assert.equal((await (await get(cashier,'/api/auth/me')).json()).avatar_type,'personal');
+  assert.equal((await (await get(admin,'/api/owner/staff')).json()).staff.find(x=>x.id===u.id).avatar_type,'personal');
+  assert.equal((await upload(admin,Buffer.alloc(pixels.length,100))).status,200);assert.notDeepEqual(Buffer.from(await (await get(admin)).arrayBuffer()),png);
+  assert.equal((await fetch(base+route,{method:'DELETE',headers:cashier})).status,403);
+  assert.equal((await fetch(base+route,{method:'DELETE',headers:admin})).status,200);
+  assert.equal((await get(admin)).status,404);
+  const profile=await (await get(cashier,'/api/auth/me')).json();assert.equal(profile.avatar_type,'builtin');assert.equal(profile.avatar_style,'hijab');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM staff_avatars').get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE action LIKE 'staff.avatar.%'").get().n,3);
+ }finally{if(server.listening){server.closeAllConnections();await new Promise(r=>server.close(r));}db.close();}
+});

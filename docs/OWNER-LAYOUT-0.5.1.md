@@ -1,0 +1,1 @@
+Owner dashboard markup corrected: explicit icon SVG, no Developer navigation fragments, four equal summary cards, unique IDs, sticky header anchor spacing. Original Developer markup preserved verbatim. No database changes. Verified DOM structure; actual browser rendering requires local confirmation.

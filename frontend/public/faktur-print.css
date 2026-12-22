@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#f6f3ed;color:#222;font-family:Arial,sans-serif}
+.print-toolbar{padding:14px 18px;background:#212121;color:#fff;max-width:100%;font:14px/1.4 Arial,sans-serif}
+.print-toolbar h1{margin:0 0 10px;font-size:19px;color:#e3c579}
+.print-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.print-actions label{display:flex;align-items:center;gap:8px}.print-actions select,.print-actions button{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #cbb481;background:#fff;color:#332b18;min-height:38px}
+#print-now{background:#dec071;font-weight:bold}#print-now:disabled{opacity:.5}
+#print-status{margin:8px 0 0}
+#receipt-paper{--roll-width:80mm;--content-width:68mm;display:block;width:var(--content-width);max-width:none;margin:14px auto;padding:1mm 1mm 2mm;background:#fff;color:#000;font:12px/1.15 Arial,sans-serif;letter-spacing:0;text-align:left;overflow-wrap:anywhere}
+#receipt-paper.receipt-58{--roll-width:58mm;--content-width:46mm}
+#receipt-paper.font-10{font-size:10px}#receipt-paper.font-11{font-size:11px}#receipt-paper.font-12{font-size:12px}#receipt-paper.font-13{font-size:13px}
+#receipt-paper p{margin:0;padding:0;color:#000;font:inherit}
+#receipt-paper .center{text-align:center}
+#receipt-paper .meta{font-size:.9em}
+#receipt-paper .total{font-weight:bold}
+#receipt-paper .logo{display:block;width:44mm;max-width:90%;height:auto;margin:0 auto 1mm}
+#receipt-paper .barcode{display:block;width:100%;max-width:44mm;height:12mm;margin:1mm auto 0;image-rendering:pixelated}
+#receipt-paper hr{border:0;border-top:1px dashed #000;margin:1mm 0}
+#receipt-paper .line{display:flex;justify-content:space-between;align-items:flex-start;gap:2mm;margin:0}
+#receipt-paper .line>*{min-width:0}
+#receipt-paper .line>:last-child{text-align:right;flex-shrink:0;max-width:55%}
+#receipt-paper .item{margin:0 0 .8mm;break-inside:avoid}
+@page{margin:0}
+@media print{
+ html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;max-height:none!important;width:auto!important;background:white!important;overflow:visible!important}
+ .print-toolbar{display:none!important}
+ #receipt-paper{display:block!important;page:cb-receipt;position:static!important;visibility:visible!important;margin:0 auto!important;break-before:auto;break-after:auto}
+}

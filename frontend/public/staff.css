@@ -1,0 +1,26 @@
+.staff-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.staff-toolbar h2{margin:0}
+.staff-toolbar .gold-button{width:auto;padding:9px 15px;min-height:40px;font-size:13px}
+.staff-form{margin:12px 0 16px;border:1px solid #e6d6b8;background:#faf8f3;padding:15px;border-radius:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.staff-form label{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.staff-form input,.staff-form select{font:inherit;min-height:43px;border:1px solid #d9d0c0;border-radius:7px;padding:10px;background:#fff;color:#27231d;width:100%}
+.staff-form select:focus-visible{outline:2px solid #b68a37;outline-offset:2px}
+.staff-form-actions{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.staff-form-actions .gold-button{width:auto;min-height:42px;padding:10px 18px}
+.staff-form-actions .outline-button{width:auto;min-height:42px}
+.staff-message{font-size:13px;color:#79551d;min-height:20px;margin:8px 0}
+.staff-message.error{color:#a33a31}
+.staff-table{min-width:560px;font-size:12px}
+.staff-table td{vertical-align:middle}
+.staff-profile{display:flex;align-items:center;gap:9px}
+.staff-profile img,.staff-initial{width:34px;height:34px;border:1px solid #e4d1a6;object-fit:cover;border-radius:50%;flex:none}
+.staff-initial{display:grid;place-items:center;background:#f7ebd9;color:#765219;font-weight:700}
+.staff-table .staff-action{padding:6px 9px;min-width:90px;background:#fff;border:1px solid #cbb481;border-radius:6px;color:#765219;font-size:11px;font-weight:700;cursor:pointer}
+.staff-active{color:#287a3b;font-weight:700}.staff-inactive{color:#8d5b32;font-weight:700}
+.staff-help{font-size:12px;color:#706960;margin:0}
+@media(max-width:650px){.staff-form{grid-template-columns:1fr;padding:10px}.staff-toolbar .gold-button{width:100%}.staff-form-actions .gold-button,.staff-form-actions .outline-button{flex:1;min-width:110px}}
+.staff-refresh{width:auto;min-height:40px;padding:9px 15px}
+
+.staff-photo-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.staff-photo-actions .staff-action{min-width:90px}.staff-photo-actions input[hidden]{display:none!important}
+
+.staff-table .staff-delete{color:#9e3430;border-color:#d9aea9}.staff-toolbar [hidden]{display:none!important}
